@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+    <style>
+        body { margin: 0; background: #111; color: white; font-family: sans-serif; text-align: center; }
+        model-viewer { width: 100vw; height: 60vh; background: radial-gradient(#444, #000); }
+        .controles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 20px; }
+        button { padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-piloto { background: #ff4444; color: white; }
+        .btn-copiloto { background: #44ff44; color: black; }
+        .btn-maletero { background: #4444ff; color: white; grid-column: span 2; }
+        #consola { font-size: 11px; color: #aaa; padding: 10px; height: 100px; overflow-y: auto; background: #000; }
+    </style>
+</head>
+<body>
+
+    <model-viewer id="visor" src="coche.glb" camera-controls shadow-intensity="1" environment-image="neutral"></model-viewer>
+
+    <div class="controles">
+        <button class="btn-piloto" onclick="animar('doorPiloto')">PUERTA PILOTO</button>
+        <button class="btn-copiloto" onclick="animar('puertaCopiloto')">PUERTA COPILOTO</button>
+        <button class="btn-maletero" onclick="animar('maletero')">ABRIR MALETERO</button>
+    </div>
+
+    <div id="consola">Esperando interacción...</div>
+
+    <script>
+        const estados = {}; // Guardaremos si cada puerta está abierta o cerrada
+
+        function log(m) { document.getElementById('consola').innerHTML += "<br>> " + m; }
+
+        function animar(nombrePieza) {
+            const mv = document.querySelector('#visor');
+            if (!mv.model) return log("Modelo no cargado");
+
+            // Buscamos la pieza exacta por el nombre que pusiste en Blender
+            const pieza = mv.model.nodes.find(n => n.name === nombrePieza);
+
+            if (pieza) {
+                // Inicializar estado si no existe
+                if (estados[nombrePieza] === undefined) estados[nombrePieza] = false;
+
+                if (!estados[nombrePieza]) {
+                    log("Abriendo " + nombrePieza);
+                    // Rotación: [X, Y, Z]. 1.2 Radianes son aprox 70 grados.
+                    // Si gira mal, cambia el orden de los números:
+                    pieza.rotation.setFromEuler([0, 0, -1.2]); 
+                    estados[nombrePieza] = true;
+                } else {
+                    log("Cerrando " + nombrePieza);
+                    pieza.rotation.setFromEuler([0, 0, 0]);
+                    estados[nombrePieza] = false;
+                }
+                
+                // Actualizar el visor
+                mv.dispatchEvent(new CustomEvent('render'));
+            } else {
+                log("Error: No encontré '" + nombrePieza + "'");
+                log("Nombres disponibles: " + mv.model.nodes.map(n => n.name).join(", "));
+            }
+        }
+    </script>
+</body>
+</html>
